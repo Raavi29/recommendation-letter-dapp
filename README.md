@@ -1,12 +1,12 @@
-# Web3 — Letter of Recommendation (LoR) DApp
+# Recommendation letters on a blockchain
 
-A decentralized app where students are added on-chain, a recommendation can be
-requested for a student, and an **authorized approver** (set by the contract
-owner) approves it. Solidity + Hardhat backend, React + ethers.js + MetaMask
-frontend — exactly the brief's three parts.
+A small decentralized app. Students are added on-chain, someone requests a
+recommendation for a student, and an **authorized approver** (chosen by the
+contract owner) approves it. A Solidity contract with Hardhat tests, and a React
+frontend that talks to it through ethers.js and MetaMask.
 
 ```
-lor-dapp/
+recommendation-letter-dapp/
 ├── contracts/LetterOfRecommendation.sol   # the smart contract
 ├── test/LetterOfRecommendation.test.js     # 10 Hardhat tests (all pass)
 ├── scripts/deploy.js                        # deploy locally or to Sepolia
@@ -68,8 +68,11 @@ and view a student's details. It reads the contract ABI from
 - The **frontend** is complete React + ethers source and **compiles with a real
   Vite build**; seeing it live needs MetaMask + a deployed address on your
   machine.
-- **Sepolia deployment** needs your own Infura/Alchemy key and a funded test
-  wallet, so it isn't done here — no keys are stored in this repo. The brief's
-  Etherscan screenshots are produced when you deploy with your own key.
+- It has **not been deployed to Sepolia**. That needs an Infura or Alchemy key
+  and a funded test wallet. No keys are stored in this repo.
+- Everything on a public blockchain can be read by anyone, so the student emails
+  this contract stores should never be real ones.
 
-Nothing is submitted anywhere; no private keys or RPC URLs are committed.
+## About this repo
+
+This is a worked project based on a Tutedude course, and I am still studying it. It is coursework, not original research, and nothing here was submitted to the course.
