@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countersign — verify a recommendation letter</title>
+<style>
+  :root {
+    --ink: #1b2230;
+    --paper: #f7f6f2;
+    --line: #d8d6cc;
+    --muted: #6a7486;
+    --seal: #1f513f;      /* valid */
+    --seal-soft: #e4efe8;
+    --warn: #8a5a1c;      /* expired / revoked */
+    --warn-soft: #f4ebdb;
+    --void: #8f2f39;      /* unknown */
+    --void-soft: #f3e3e4;
+    --accent: #2b3a67;    /* countersign indigo */
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font: 16px/1.55 "Iowan Old Style", Georgia, "Times New Roman", serif;
+    color: var(--ink);
+    background:
+      radial-gradient(120% 90% at 50% -10%, #fffef9 0%, var(--paper) 55%) fixed;
+    min-height: 100vh;
+  }
+  .sheet {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 56px 28px 80px;
+  }
+  header { margin-bottom: 36px; }
+  .mark {
+    display: inline-flex; align-items: center; gap: 11px;
+    font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    font-weight: 650; letter-spacing: 0.01em; color: var(--accent);
+    font-size: 15px;
+  }
+  .mark svg { display: block; }
+  h1 {
+    font-size: clamp(30px, 6vw, 42px);
+    line-height: 1.08;
+    margin: 20px 0 10px;
+    font-weight: 560;
+    letter-spacing: -0.015em;
+  }
+  .lede { color: var(--muted); max-width: 48ch; margin: 0; }
+
+  .card {
+    background: #fffdf8;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    box-shadow: 0 1px 0 #fff inset, 0 18px 40px -34px rgba(27,34,48,.5);
+    margin-top: 30px;
+    overflow: clip;
+  }
+  .card > * { padding: 22px 24px; }
+  .card > * + * { border-top: 1px solid var(--line); }
+
+  label.field { display: block; }
+  .field .cap {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 12.5px; color: var(--muted);
+    text-transform: none; margin-bottom: 8px;
+  }
+  .drop {
+    border: 1.5px dashed var(--line);
+    border-radius: 2px;
+    background: #fbfaf5;
+    padding: 26px 18px;
+    text-align: center; cursor: pointer;
+    transition: border-color .15s, background .15s;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: #f4f3fb; }
+  .drop .big { font-size: 15px; color: var(--ink); }
+  .drop .small { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  input[type=file] { display: none; }
+
+  .cfg { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .cfg input[type=text] {
+    width: 100%; padding: 10px 12px;
+    font: 13.5px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    border: 1px solid var(--line); border-radius: 2px; background: #fff; color: var(--ink);
+  }
+  .cfg .cap { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+
+  button.go {
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px; font-weight: 600;
+    background: var(--accent); color: #fff; border: 0; border-radius: 2px;
+    padding: 12px 18px; cursor: pointer; width: 100%;
+  }
+  button.go:disabled { opacity: .45; cursor: default; }
+
+  /* verdict */
+  .verdict { display: none; }
+  .verdict.show { display: block; }
+  .stamp {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700; font-size: 14px; letter-spacing: .04em;
+    padding: 7px 13px; border-radius: 999px; border: 1.5px solid currentColor;
+  }
+  .v-ok    { color: var(--seal);  background: var(--seal-soft); }
+  .v-warn  { color: var(--warn);  background: var(--warn-soft); }
+  .v-void  { color: var(--void);  background: var(--void-soft); }
+  .rows { margin: 18px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 14px; }
+  .rows dt { color: var(--muted); }
+  .rows dd { margin: 0; word-break: break-all; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 16px; font-family: ui-sans-serif, system-ui, sans-serif; }
+  footer { margin-top: 34px; color: var(--muted); font-size: 13px; font-family: ui-sans-serif, system-ui, sans-serif; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <span class="mark">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="12" cy="9" r="6"></circle>
+        <path d="M9 14.5 L7.5 22 L12 19.6 L16.5 22 L15 14.5" fill="currentColor" stroke="none"></path>
+        <path d="M12 6v6M9.4 9h5.2" stroke-width="1.3"></path>
+      </svg>
+      Countersign
+    </span>
+    <h1>Is this letter genuine?</h1>
+    <p class="lede">Drop the recommendation letter below. Your browser hashes it and asks the
+      registry who countersigned it — the letter itself never leaves this page.</p>
+  </header>
+
+  <div class="card">
+    <label class="field">
+      <span class="cap">The letter file</span>
+      <div class="drop" id="drop">
+        <div class="big" id="dropLabel">Choose a file, or drop it here</div>
+        <div class="small" id="dropHash">PDF, text, anything — exactly as the issuer signed it</div>
+      </div>
+      <input type="file" id="file">
+    </label>
+
+    <div class="cfg">
+      <div>
+        <div class="cap">Registry contract address</div>
+        <input type="text" id="addr" placeholder="0x…" spellcheck="false">
+      </div>
+      <div>
+        <div class="cap">Ethereum RPC endpoint</div>
+        <input type="text" id="rpc" placeholder="https://… (or a local node)" spellcheck="false">
+      </div>
+    </div>
+
+    <div>
+      <button class="go" id="go" disabled>Verify</button>
+    </div>
+
+    <div class="verdict" id="verdict"></div>
+  </div>
+
+  <footer>
+    Settings are remembered in this browser only. Source and the command-line verifier are in the
+    project repository.
+  </footer>
+</div>
+
+<script src="vendor/ethers.umd.min.js"></script>
+<script>
+(function () {
+  const ABI = ['function verify(bytes32 letterHash) view returns (bool issued, bool valid, address issuer, uint64 issuedAt, uint64 expiresAt, bool revoked)'];
+  const $ = (id) => document.getElementById(id);
+  const drop = $('drop'), fileInput = $('file'), go = $('go'), verdict = $('verdict');
+  let fileBytes = null, fileHash = null;
+
+  for (const k of ['addr', 'rpc']) {
+    const saved = localStorage.getItem('countersign.' + k);
+    if (saved) $(k).value = saved;
+    $(k).addEventListener('input', () => localStorage.setItem('countersign.' + k, $(k).value.trim()));
+  }
+
+  drop.addEventListener('click', () => fileInput.click());
+  ['dragover', 'dragenter'].forEach(e => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (ev) => { ev.preventDefault(); if (ev.dataTransfer.files[0]) loadFile(ev.dataTransfer.files[0]); });
+  fileInput.addEventListener('change', () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+  async function loadFile(f) {
+    fileBytes = new Uint8Array(await f.arrayBuffer());
+    fileHash = ethers.keccak256(fileBytes);
+    $('dropLabel').textContent = f.name;
+    $('dropHash').innerHTML = '<span class="mono">' + fileHash + '</span>';
+    go.disabled = false;
+    verdict.classList.remove('show');
+  }
+
+  function fmt(sec) { return sec === 0n ? 'never' : new Date(Number(sec) * 1000).toLocaleString(); }
+
+  function render(cls, stamp, rowsHtml, note) {
+    verdict.className = 'verdict show';
+    verdict.innerHTML = '<span class="stamp ' + cls + '">' + stamp + '</span>' +
+      (rowsHtml ? '<dl class="rows">' + rowsHtml + '</dl>' : '') +
+      (note ? '<p class="note">' + note + '</p>' : '');
+  }
+
+  go.addEventListener('click', async () => {
+    const addr = $('addr').value.trim(), rpc = $('rpc').value.trim();
+    if (!fileHash) return;
+    if (!ethers.isAddress(addr)) return render('v-void', 'Check the address', '', 'That does not look like a contract address.');
+    if (!rpc) return render('v-void', 'Need an endpoint', '', 'Add an Ethereum RPC endpoint to read the registry.');
+    go.disabled = true; go.textContent = 'Checking…';
+    try {
+      const provider = new ethers.JsonRpcProvider(rpc);
+      const c = new ethers.Contract(addr, ABI, provider);
+      const v = await c.verify(fileHash);
+      const rows =
+        '<dt>Letter hash</dt><dd class="mono">' + fileHash + '</dd>' +
+        (v.issued ? (
+          '<dt>Issuer</dt><dd class="mono">' + v.issuer + '</dd>' +
+          '<dt>Issued</dt><dd>' + fmt(v.issuedAt) + '</dd>' +
+          '<dt>Expires</dt><dd>' + fmt(v.expiresAt) + '</dd>'
+        ) : '');
+      if (!v.issued) {
+        render('v-void', 'Not in the registry',
+          '<dt>Letter hash</dt><dd class="mono">' + fileHash + '</dd>',
+          'No issuer ever countersigned this exact file. A single changed character produces a different hash.');
+      } else if (v.valid) {
+        render('v-ok', 'Verified', rows, 'This exact letter was countersigned by an issuer the institution still authorizes.');
+      } else if (v.revoked) {
+        render('v-warn', 'Revoked', rows, 'This letter was countersigned, then pulled back by the issuer or the institution.');
+      } else {
+        render('v-warn', 'No longer valid', rows, 'It was countersigned, but it has expired or the issuer is no longer authorized.');
+      }
+    } catch (e) {
+      render('v-void', 'Could not reach the registry', '', (e && e.shortMessage) || e.message || String(e));
+    } finally {
+      go.disabled = false; go.textContent = 'Verify';
+    }
+  });
+})();
+</script>
+</body>
+</html>
